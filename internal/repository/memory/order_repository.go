@@ -2,6 +2,7 @@ package memory
 
 import (
 	"context"
+	"fmt"
 
 	"example.com/order-service/internal/order"
 )
@@ -19,21 +20,41 @@ func NewOrderRepository() *OrderRepository {
 }
 
 func (r *OrderRepository) Create(_ context.Context, value order.Order) (order.Order, error) {
-	// TODO: assign an ID and store the order.
-	return order.Order{}, order.ErrNotImplemented
+	value.ID = r.nextID
+	r.items = append(r.items, value)
+	r.nextID++
+	return value, nil
 }
 
 func (r *OrderRepository) GetByID(_ context.Context, id int64) (order.Order, error) {
-	// TODO: return ErrOrderNotFound when the order does not exist.
-	return order.Order{}, order.ErrNotImplemented
+	if id <= 0 || id >= r.nextID {
+		err := fmt.Errorf("Заказа с ID %v в базе нет: %w", id, order.ErrOrderNotFound)
+		return order.Order{}, err
+	}
+	return r.items[id-1], nil
 }
 
 func (r *OrderRepository) List(_ context.Context) ([]order.Order, error) {
-	// TODO: return all stored orders in creation order without exposing mutable internal state.
-	return nil, order.ErrNotImplemented
+	if len(r.items) == 0 {
+		return []order.Order{}, nil
+	}
+	ordersList := make([]order.Order, len(r.items))
+	copy(ordersList, r.items)
+	for idx := range ordersList {
+		ordersList[idx].Items = make([]order.Item, len(r.items[idx].Items))
+		copy(ordersList[idx].Items, r.items[idx].Items)
+		ordersList[idx].History = make([]order.StatusChange, len(r.items[idx].History))
+		copy(ordersList[idx].History, r.items[idx].History)
+	}
+	return ordersList, nil
 }
 
 func (r *OrderRepository) Update(_ context.Context, value order.Order) (order.Order, error) {
-	// TODO: replace an existing order or return ErrOrderNotFound.
-	return order.Order{}, order.ErrNotImplemented
+	id := value.ID
+	if id <= 0 || id >= r.nextID {
+		err := fmt.Errorf("Заказа с ID %v в базе нет: %w", id, order.ErrOrderNotFound)
+		return value, err
+	}
+	r.items[id-1] = value
+	return value, nil
 }

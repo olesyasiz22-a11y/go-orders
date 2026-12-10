@@ -10,6 +10,10 @@ import (
 	"example.com/order-service/internal/service"
 )
 
+// @title Go Order Service API
+// @version 1.0
+// @description Сервис обработки заказов: создание, просмотр списка всех заказов и истории изменений, обновление статуса заказа.
+// @host localhost:8080
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	repository := memory.NewOrderRepository()

@@ -1,0 +1,244 @@
+definitions:
+  handler.errorResponse:
+    properties:
+      code:
+        type: string
+      error:
+        type: string
+    type: object
+  order.CreateOrderInput:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/order.Item'
+        type: array
+    type: object
+  order.Item:
+    properties:
+      name:
+        type: string
+      price:
+        type: integer
+      quantity:
+        type: integer
+    type: object
+  order.Order:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: integer
+      items:
+        items:
+          $ref: '#/definitions/order.Item'
+        type: array
+      status:
+        type: string
+      total_price:
+        type: integer
+    type: object
+  order.StatusChange:
+    properties:
+      changed_at:
+        type: string
+      status:
+        type: string
+    type: object
+  order.UpdateStatusInput:
+    properties:
+      status:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact: {}
+  description: 'Сервис обработки заказов: создание, просмотр списка всех заказов и
+    истории изменений, обновление статуса заказа.'
+  title: Go Order Service API
+  version: "1.0"
+paths:
+  /api/v1/orders:
+    get:
+      description: 'Возвращает все заказы из базы. Пустая база - не ошибка: вернётся
+        пустой массив, а не 404.'
+      operationId: list-orders
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Список заказов (может быть пустым)
+          schema:
+            items:
+              $ref: '#/definitions/order.Order'
+            type: array
+        "500":
+          description: Внутренняя ошибка (база данных)
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      summary: Получить список заказов
+      tags:
+      - orders
+    post:
+      consumes:
+      - application/json
+      description: Принимает JSON с данными заказа и сохраняет его в базе. При некорректных
+        данных от клиента возвращает 400, при ошибке базы - 500.
+      operationId: create-order
+      parameters:
+      - description: Данные нового заказа
+        in: body
+        name: newOrder
+        required: true
+        schema:
+          $ref: '#/definitions/order.CreateOrderInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Заказ создан
+          schema:
+            $ref: '#/definitions/order.Order'
+        "400":
+          description: Некорректный JSON или невалидные данные
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "500":
+          description: Внутренняя ошибка (база данных)
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      summary: Создать заказ
+      tags:
+      - orders
+  /api/v1/orders/{id}:
+    get:
+      description: Возвращает один заказ по числовому ID из URL. Если заказ не существует,
+        возвращает 404.
+      operationId: get-order-by-id
+      parameters:
+      - description: ID заказа
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Заказ найден
+          schema:
+            $ref: '#/definitions/order.Order'
+        "400":
+          description: ID не является числом
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "404":
+          description: Заказ с таким ID не найден
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "500":
+          description: Внутренняя ошибка (база данных)
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      summary: Получить заказ по ID
+      tags:
+      - orders
+  /api/v1/orders/{id}/history:
+    get:
+      description: 'Возвращает список изменений статуса заказа в хронологическом порядке:
+        когда и какой статус был установлен.'
+      operationId: get-order-history
+      parameters:
+      - description: ID заказа
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: История изменений статуса
+          schema:
+            items:
+              $ref: '#/definitions/order.StatusChange'
+            type: array
+        "400":
+          description: ID не является числом
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "404":
+          description: Заказ с таким ID не найден
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "500":
+          description: Внутренняя ошибка (база данных)
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      summary: Получить историю статусов заказа
+      tags:
+      - orders
+  /api/v1/orders/{id}/status:
+    patch:
+      consumes:
+      - application/json
+      description: 'Принимает новый статус и переводит заказ в него. Переход проверяется
+        строгими правилами: недопустимый переход возвращает 409, недопустимый статус
+        - 400. В ответе возвращается обновлённый заказ.'
+      operationId: update-order-status
+      parameters:
+      - description: ID заказа
+        in: path
+        minimum: 1
+        name: id
+        required: true
+        type: integer
+      - description: Новый статус заказа
+        in: body
+        name: newStatus
+        required: true
+        schema:
+          $ref: '#/definitions/order.UpdateStatusInput'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Статус обновлён, возвращён актуальный заказ
+          schema:
+            $ref: '#/definitions/order.Order'
+        "400":
+          description: Некорректный ID или статус во входящих данных
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "404":
+          description: Заказ с таким ID не найден
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "409":
+          description: Недопустимый переход статуса
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+        "500":
+          description: Внутренняя ошибка (база данных)
+          schema:
+            $ref: '#/definitions/handler.errorResponse'
+      summary: Обновить статус заказа
+      tags:
+      - orders
+  /health:
+    get:
+      description: Возвращает статус сервиса. Используется мониторингом и оркестратором
+        для проверки доступности.
+      operationId: health
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Сервис работает
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Проверка жизнеспособности сервиса
+swagger: "2.0"
