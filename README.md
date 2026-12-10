@@ -1,11 +1,11 @@
 # Go Order Service
 
-Backend-сервис заказов на Go: создание заказов, просмотр списка и карточки,
-изменение статуса с контролем допустимых переходов и историей изменений.
+Backend-сервис заказов на Go: создание заказов, просмотр списка заказов и информации о конкретном заказе,
+изменение статуса заказа с контролем допустимых переходов и историей изменений.
 Данные хранятся в памяти (in-memory).
 
 ## Стек
-- Go 1.26.-
+- Go 1.26.
 - chi - роутинг
 - log/slog - структурированные логи (JSON)
 - swaggo - Swagger/OpenAPI + Swagger UI
@@ -39,7 +39,7 @@ completed и cancelled - конечные.
     docs                     - сгенерированная OpenAPI-документация
 
 ## Генерация Swagger
-    swag init -g main.go -o docs -d ./cmd/api,./internal/handler --parseDependency --parseInternal
+    swag init -g cmd/api/main.go -o docs
 
 ## Тесты
     go test ./...
